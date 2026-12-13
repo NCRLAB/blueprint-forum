@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blueprint 安全控制台</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; color: #fff; }
+  .glass-panel { position: relative; z-index: 1; width: 90%; max-width: 600px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); }
+  h2 { margin-top: 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center;}
+  .tag { font-size: 12px; background: rgba(0, 210, 255, 0.2); color: #00d2ff; padding: 4px 8px; border-radius: 12px; border: 1px solid rgba(0, 210, 255, 0.3); }
+  .log-list { margin-top: 20px; max-height: 400px; overflow-y: auto; }
+  .log-item { background: rgba(0, 0, 0, 0.2); border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; border-left: 4px solid #3fb950; display: flex; justify-content: space-between; }
+  .log-item.failed { border-left-color: #f85149; }
+  .log-info b { color: #00d2ff; }
+  .log-meta { text-align: right; color: rgba(255,255,255,0.5); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="glass-panel">
+  <h2>🛡️ 安全防御日志 <span class="tag">超管已授权</span></h2>
+  <p style="font-size:13px; color:rgba(255,255,255,0.6)">实时监控爆破行为与登录记录</p>
+  <div class="log-list" id="logContainer">
+    <p style="text-align:center; color:rgba(255,255,255,0.5)">正在拉取云端日志...</p>
+  </div>
+</div>
+<script>
+  async function fetchLogs() {
+    try {
+      const res = await fetch('https://blueprint-forum.onrender.com/api/admin/logs?role=super_admin');
+      const data = await res.json();
+      const container = document.getElementById('logContainer');
+      if (data.length === 0) {
+        container.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.5)">目前暂无入侵记录。</p>';
+        return;
+      }
+      container.innerHTML = data.map(log => `
+        <div class="log-item ${log.status.includes('失败') ? 'failed' : ''}">
+          <div class="log-info">用户: <b>${log.username}</b><br>状态: ${log.status}</div>
+          <div class="log-meta">IP: ${log.ip}<br>${log.time}</div>
+        </div>
+      `).join('');
+    } catch (err) {
+      document.getElementById('logContainer').innerHTML = '<p style="color:#f85149; text-align:center;">云端服务器未响应（正在唤醒），请刷新重试。</p>';
+    }
+  }
+  fetchLogs();
+</script>
+</body>
+</html>
