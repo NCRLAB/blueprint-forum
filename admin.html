@@ -18,26 +18,19 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0;
-    min-height: 100vh;
+    margin: 0; min-height: 100vh;
     background: linear-gradient(135deg, #07111f, #0b1b33 60%, #050B14);
     color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     padding: 16px;
   }
   .wrap { max-width: 900px; margin: 0 auto; }
-  .header {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 12px; margin-bottom: 16px;
-  }
+  .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
   .title { font-size: 22px; font-weight: 800; color: var(--cyan); }
   .userbox { font-size: 13px; color: var(--muted); text-align: right; }
   .card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 18px;
-    margin-bottom: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px; margin-bottom: 16px;
     box-shadow: 0 8px 30px rgba(0,0,0,0.35);
     backdrop-filter: blur(12px);
   }
@@ -76,11 +69,7 @@
     font-size: 11px; border: 1px solid var(--border); color: var(--cyan);
     margin-left: 6px;
   }
-  pre {
-    white-space: pre-wrap; word-break: break-word;
-    background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px;
-    font-size: 12px; color: #cbd5e1;
-  }
+  pre { white-space: pre-wrap; word-break: break-word; background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px; font-size: 12px; color: #cbd5e1; }
 </style>
 </head>
 <body>
@@ -90,7 +79,6 @@
     <div class="userbox" id="userInfo">未登录</div>
   </div>
 
-  <!-- 登录 -->
   <div class="card" id="loginCard">
     <h2>管理员登录</h2>
     <input id="loginUser" placeholder="用户名">
@@ -144,7 +132,12 @@
 
     <div class="card hidden" id="tab-users">
       <h2>用户管理</h2>
-      <input id="userId" placeholder="用户ID">
+      <button onclick="loadUsers()">刷新用户列表</button>
+      <div id="usersList"></div>
+
+      <hr style="border-color: rgba(255,255,255,0.1); margin: 16px 0;">
+      <h3 style="font-size:14px;color:#fff;">手动操作</h3>
+      <input id="userId" placeholder="用户ID（从上方列表看）">
       <div class="row">
         <button onclick="banUser()">封禁</button>
         <button class="green" onclick="unbanUser()">解封</button>
@@ -246,6 +239,7 @@ function switchTab(name) {
   if (name === 'audit') loadAudit();
   if (name === 'notices') loadAdminNotices();
   if (name === 'reports') loadReports();
+  if (name === 'users') loadUsers();
   if (name === 'posts') loadPosts();
 }
 
@@ -296,6 +290,42 @@ async function handleReport(id, status) {
   const data = await res.json();
   alert(data.success ? '已处理' : (data.message || '失败'));
   loadReports();
+}
+
+async function loadUsers() {
+  const el = document.getElementById('usersList');
+  try {
+    const res = await fetch(API + '/api/admin/users', { headers: headers() });
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(u => `
+      <div class="item">
+        <b>#${u.id} ${u.username}</b> <span class="tag">${u.role}</span>
+        ${u.is_banned ? '<span class="tag" style="color:#ef4444">已封禁</span>' : ''}
+        ${u.is_muted ? '<span class="tag" style="color:#f59e0b">禁言中</span>' : ''}
+        <div class="muted">${u.created_at || ''}</div>
+        <div class="row" style="margin-top:8px;">
+          <button onclick="quickRole(${u.id},'user')">设为普通用户</button>
+          <button onclick="quickRole(${u.id},'admin')">设为普通管理员</button>
+          <button onclick="quickRole(${u.id},'super_admin')">设为最高管理员</button>
+          <button class="danger" onclick="quickDeletePost(${u.id})" style="display:none">删除</button>
+        </div>
+      </div>
+    `).join('') || '<p class="muted">暂无用户</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function quickRole(id, role) {
+  const res = await fetch(API + '/api/admin/users/' + id + '/role', {
+    method: 'PUT', headers: headers(), body: JSON.stringify({ role })
+  });
+  const data = await res.json();
+  alert(data.success ? '角色已修改' : (data.message || '失败'));
+  loadUsers();
+}
+
+function quickDeletePost() {
+  alert('请到帖子管理里删除对应帖子');
 }
 
 async function loadPosts() {
@@ -399,4 +429,4 @@ if (token && user) {
 }
 </script>
 </body>
-    </html>
+</html>
