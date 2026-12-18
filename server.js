@@ -172,7 +172,7 @@ function auth(required = true) {
     } catch (e) {
       if (required) return res.status(401).json({ success: false, message: '登录已过期' });
       req.user = null;
-      next();
+      return next();
     }
   };
 }
@@ -364,6 +364,20 @@ app.put('/api/admin/reports/:id', auth(true), requireRole(['admin','super_admin'
   );
   await logAudit(req.user, 'handle_report', 'report', id, '处理举报: ' + status);
   res.json({ success: true });
+});
+
+app.get('/api/admin/users', auth(true), requireRole(['admin','super_admin','owner']), async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, username, role, is_banned, ban_until, ban_reason,
+              is_muted, mute_until, mute_reason, created_at
+       FROM users ORDER BY id ASC LIMIT 200`
+    );
+    res.json(result.rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: '获取用户列表失败' });
+  }
 });
 
 app.delete('/api/admin/posts/:id', auth(true), requireRole(['admin','super_admin','owner']), async (req, res) => {
