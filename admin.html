@@ -3,48 +3,400 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blueprint 安全控制台</title>
+<title>Blueprint 管理中枢</title>
 <style>
-  body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); font-family: system-ui, sans-serif; display: flex; justify-content: center; align-items: center; color: #fff; }
-  .glass-panel { position: relative; z-index: 1; width: 90%; max-width: 600px; background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 24px; box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3); }
-  h2 { margin-top: 0; font-size: 20px; display: flex; justify-content: space-between; align-items: center;}
-  .tag { font-size: 12px; background: rgba(0, 210, 255, 0.2); color: #00d2ff; padding: 4px 8px; border-radius: 12px; border: 1px solid rgba(0, 210, 255, 0.3); }
-  .log-list { margin-top: 20px; max-height: 400px; overflow-y: auto; }
-  .log-item { background: rgba(0, 0, 0, 0.2); border-radius: 10px; padding: 12px; margin-bottom: 10px; font-size: 13px; border-left: 4px solid #3fb950; display: flex; justify-content: space-between; }
-  .log-item.failed { border-left-color: #f85149; }
-  .log-info b { color: #00d2ff; }
-  .log-meta { text-align: right; color: rgba(255,255,255,0.5); font-size: 11px; }
+  :root {
+    --bg: #050B14;
+    --panel: rgba(12, 24, 46, 0.92);
+    --text: #E6EDF3;
+    --muted: #8B98A5;
+    --primary: #0084FF;
+    --cyan: #00E5FF;
+    --danger: #ef4444;
+    --green: #22c55e;
+    --border: rgba(0, 132, 255, 0.25);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #07111f, #0b1b33 60%, #050B14);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 16px;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .title { font-size: 22px; font-weight: 800; color: var(--cyan); }
+  .userbox { font-size: 13px; color: var(--muted); text-align: right; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    backdrop-filter: blur(12px);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: #fff; }
+  input, textarea, select {
+    width: 100%; padding: 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: #081426;
+    color: var(--text); margin-bottom: 10px; font-family: inherit;
+  }
+  button {
+    background: var(--primary); color: #fff; border: none;
+    padding: 10px 14px; border-radius: 8px; cursor: pointer;
+    font-weight: 700; margin: 4px 4px 4px 0;
+  }
+  button.danger { background: var(--danger); }
+  button.green { background: var(--green); }
+  button.ghost { background: transparent; border: 1px solid var(--border); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tab {
+    padding: 8px 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--border); background: #0b1b33;
+    color: var(--muted); font-size: 13px;
+  }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .item {
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 12px; margin-bottom: 10px;
+    background: rgba(0,0,0,0.18); font-size: 13px;
+  }
+  .item b { color: var(--cyan); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .hidden { display: none; }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; border: 1px solid var(--border); color: var(--cyan);
+    margin-left: 6px;
+  }
+  pre {
+    white-space: pre-wrap; word-break: break-word;
+    background: rgba(0,0,0,0.25); padding: 10px; border-radius: 8px;
+    font-size: 12px; color: #cbd5e1;
+  }
 </style>
 </head>
 <body>
-<div class="glass-panel">
-  <h2>🛡️ 安全防御日志 <span class="tag">超管已授权</span></h2>
-  <p style="font-size:13px; color:rgba(255,255,255,0.6)">实时监控爆破行为与登录记录</p>
-  <div class="log-list" id="logContainer">
-    <p style="text-align:center; color:rgba(255,255,255,0.5)">正在拉取云端日志...</p>
+<div class="wrap">
+  <div class="header">
+    <div class="title">🛡️ Blueprint 管理中枢</div>
+    <div class="userbox" id="userInfo">未登录</div>
+  </div>
+
+  <!-- 登录 -->
+  <div class="card" id="loginCard">
+    <h2>管理员登录</h2>
+    <input id="loginUser" placeholder="用户名">
+    <input id="loginPass" type="password" placeholder="密码">
+    <button onclick="doLogin()">登录</button>
+    <p class="muted">默认站长：blueprint / 123456</p>
+  </div>
+
+  <div id="adminArea" class="hidden">
+    <div class="tabs">
+      <div class="tab active" data-tab="overview" onclick="switchTab('overview')">概览</div>
+      <div class="tab" data-tab="logs" onclick="switchTab('logs')">登录日志</div>
+      <div class="tab" data-tab="audit" onclick="switchTab('audit')">审计日志</div>
+      <div class="tab" data-tab="notices" onclick="switchTab('notices')">管理员动态</div>
+      <div class="tab" data-tab="reports" onclick="switchTab('reports')">举报中心</div>
+      <div class="tab" data-tab="users" onclick="switchTab('users')">用户管理</div>
+      <div class="tab" data-tab="posts" onclick="switchTab('posts')">帖子管理</div>
+      <div class="tab" data-tab="noticePub" onclick="switchTab('noticePub')">发布通知</div>
+    </div>
+
+    <div class="card" id="tab-overview">
+      <h2>系统概览</h2>
+      <p>当前身份：<b id="roleText"></b></p>
+      <p class="muted">管理员名额：1 站长 / 1 最高管理员 / 最多 8 普通管理员</p>
+      <button class="ghost" onclick="logout()">退出登录</button>
+    </div>
+
+    <div class="card hidden" id="tab-logs">
+      <h2>登录日志</h2>
+      <button onclick="loadLogs()">刷新</button>
+      <div id="logsList"></div>
+    </div>
+
+    <div class="card hidden" id="tab-audit">
+      <h2>审计日志</h2>
+      <button onclick="loadAudit()">刷新</button>
+      <div id="auditList"></div>
+    </div>
+
+    <div class="card hidden" id="tab-notices">
+      <h2>管理员动态</h2>
+      <button onclick="loadAdminNotices()">刷新</button>
+      <div id="adminNoticesList"></div>
+    </div>
+
+    <div class="card hidden" id="tab-reports">
+      <h2>举报中心</h2>
+      <button onclick="loadReports()">刷新</button>
+      <div id="reportsList"></div>
+    </div>
+
+    <div class="card hidden" id="tab-users">
+      <h2>用户管理</h2>
+      <input id="userId" placeholder="用户ID">
+      <div class="row">
+        <button onclick="banUser()">封禁</button>
+        <button class="green" onclick="unbanUser()">解封</button>
+        <button onclick="muteUser()">禁言</button>
+      </div>
+      <input id="durationHours" placeholder="时长(小时)，不填=永久">
+      <input id="reason" placeholder="原因">
+      <select id="roleSelect">
+        <option value="user">普通用户</option>
+        <option value="admin">普通管理员</option>
+        <option value="super_admin">最高管理员</option>
+      </select>
+      <button onclick="setRole()">修改角色</button>
+      <hr>
+      <input id="ipBan" placeholder="要拉黑的 IP">
+      <button class="danger" onclick="banIp()">IP 拉黑</button>
+    </div>
+
+    <div class="card hidden" id="tab-posts">
+      <h2>帖子管理</h2>
+      <button onclick="loadPosts()">刷新帖子</button>
+      <div id="postsList"></div>
+    </div>
+
+    <div class="card hidden" id="tab-noticePub">
+      <h2>发布社区通知</h2>
+      <input id="noticeTitle" placeholder="通知标题">
+      <textarea id="noticeContent" placeholder="通知内容"></textarea>
+      <select id="noticeType">
+        <option value="community">社区公告</option>
+        <option value="system">系统维护</option>
+        <option value="urgent">紧急通知</option>
+        <option value="rule">规约更新</option>
+      </select>
+      <label class="muted"><input type="checkbox" id="noticePinned" style="width:auto"> 置顶</label>
+      <label class="muted"><input type="checkbox" id="noticeAck" style="width:auto"> 强制确认</label>
+      <button onclick="publishNotice()">发布通知</button>
+    </div>
   </div>
 </div>
+
 <script>
-  async function fetchLogs() {
-    try {
-      const res = await fetch('https://blueprint-forum.onrender.com/api/admin/logs?role=super_admin');
-      const data = await res.json();
-      const container = document.getElementById('logContainer');
-      if (data.length === 0) {
-        container.innerHTML = '<p style="text-align:center; color:rgba(255,255,255,0.5)">目前暂无入侵记录。</p>';
-        return;
-      }
-      container.innerHTML = data.map(log => `
-        <div class="log-item ${log.status.includes('失败') ? 'failed' : ''}">
-          <div class="log-info">用户: <b>${log.username}</b><br>状态: ${log.status}</div>
-          <div class="log-meta">IP: ${log.ip}<br>${log.time}</div>
-        </div>
-      `).join('');
-    } catch (err) {
-      document.getElementById('logContainer').innerHTML = '<p style="color:#f85149; text-align:center;">云端服务器未响应（正在唤醒），请刷新重试。</p>';
-    }
+const API = 'https://blueprint-forum.onrender.com';
+let token = localStorage.getItem('bp_admin_token') || '';
+let user = JSON.parse(localStorage.getItem('bp_admin_user') || 'null');
+
+function headers() {
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': 'Bearer ' + token } : {})
+  };
+}
+
+function showAdmin() {
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('adminArea').classList.remove('hidden');
+  document.getElementById('userInfo').textContent = user ? `${user.username} (${user.role})` : '未登录';
+  document.getElementById('roleText').textContent = user ? user.role : '';
+  switchTab('overview');
+}
+
+function logout() {
+  token = '';
+  user = null;
+  localStorage.removeItem('bp_admin_token');
+  localStorage.removeItem('bp_admin_user');
+  location.reload();
+}
+
+async function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value.trim();
+  if (!username || !password) return alert('请输入账号密码');
+  try {
+    const res = await fetch(API + '/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if (!data.success) return alert(data.message || '登录失败');
+    token = data.token;
+    user = data.user;
+    localStorage.setItem('bp_admin_token', token);
+    localStorage.setItem('bp_admin_user', JSON.stringify(user));
+    showAdmin();
+  } catch (e) {
+    alert('网络错误，请确认 Render 正在运行');
   }
-  fetchLogs();
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  ['overview','logs','audit','notices','reports','users','posts','noticePub'].forEach(id => {
+    const el = document.getElementById('tab-' + id);
+    if (el) el.classList.toggle('hidden', id !== name);
+  });
+  if (name === 'logs') loadLogs();
+  if (name === 'audit') loadAudit();
+  if (name === 'notices') loadAdminNotices();
+  if (name === 'reports') loadReports();
+  if (name === 'posts') loadPosts();
+}
+
+async function loadLogs() {
+  const el = document.getElementById('logsList');
+  try {
+    const res = await fetch(API + '/api/admin/logs', { headers: headers() });
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(x => `<div class="item"><b>${x.username || '-'}</b> · ${x.status || '-'} <span class="muted">${x.ip || ''} · ${x.created_at || ''}</span></div>`).join('') || '<p class="muted">暂无日志</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function loadAudit() {
+  const el = document.getElementById('auditList');
+  try {
+    const res = await fetch(API + '/api/admin/audit', { headers: headers() });
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(x => `<div class="item"><b>${x.actor_name || '-'}</b> · ${x.action || '-'} <span class="muted">${x.detail || ''} · ${x.created_at || ''}</span></div>`).join('') || '<p class="muted">暂无审计日志</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function loadAdminNotices() {
+  const el = document.getElementById('adminNoticesList');
+  try {
+    const res = await fetch(API + '/api/admin/notices', { headers: headers() });
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(x => `<div class="item"><b>${x.actor_name || '-'}</b> ${x.action || ''} ${x.target_user ? '-> ' + x.target_user : ''} ${x.target_post ? '《' + x.target_post + '》' : ''} <span class="muted">${x.detail || ''} · ${x.created_at || ''}</span></div>`).join('') || '<p class="muted">暂无管理员动态</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function loadReports() {
+  const el = document.getElementById('reportsList');
+  try {
+    const res = await fetch(API + '/api/admin/reports', { headers: headers() });
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(x => `<div class="item"><b>举报#${x.id}</b> 帖子：${x.post_title || x.post_id} <span class="muted">举报人：${x.reporter_name || '-'} · ${x.reason || ''}</span><br><button onclick="handleReport(${x.id},'resolved')">通过</button><button class="ghost" onclick="handleReport(${x.id},'rejected')">驳回</button></div>`).join('') || '<p class="muted">暂无待处理举报</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function handleReport(id, status) {
+  const res = await fetch(API + '/api/admin/reports/' + id, {
+    method: 'PUT', headers: headers(), body: JSON.stringify({ status })
+  });
+  const data = await res.json();
+  alert(data.success ? '已处理' : (data.message || '失败'));
+  loadReports();
+}
+
+async function loadPosts() {
+  const el = document.getElementById('postsList');
+  try {
+    const res = await fetch(API + '/api/posts');
+    const data = await res.json();
+    if (!Array.isArray(data)) return el.innerHTML = `<pre>${JSON.stringify(data)}</pre>`;
+    el.innerHTML = data.map(p => `<div class="item"><b>${p.title}</b> <span class="muted">作者：${p.author_name || '-'} · ${p.created_at || ''}</span><br><button class="danger" onclick="deletePost(${p.id})">删除/撤回</button></div>`).join('') || '<p class="muted">暂无帖子</p>';
+  } catch (e) { el.innerHTML = '<p class="muted">加载失败</p>'; }
+}
+
+async function deletePost(id) {
+  const reason = prompt('删除原因', '违规内容');
+  if (!reason) return;
+  const res = await fetch(API + '/api/admin/posts/' + id, {
+    method: 'DELETE', headers: headers(), body: JSON.stringify({ reason })
+  });
+  const data = await res.json();
+  alert(data.success ? '已撤回' : (data.message || '失败'));
+  loadPosts();
+}
+
+async function banUser() {
+  const id = document.getElementById('userId').value.trim();
+  const durationHours = document.getElementById('durationHours').value.trim();
+  const reason = document.getElementById('reason').value.trim();
+  if (!id) return alert('请输入用户ID');
+  const res = await fetch(API + '/api/admin/users/' + id + '/ban', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ durationHours: durationHours ? Number(durationHours) : null, reason })
+  });
+  const data = await res.json();
+  alert(data.success ? '已封禁' : (data.message || '失败'));
+}
+
+async function unbanUser() {
+  const id = document.getElementById('userId').value.trim();
+  if (!id) return alert('请输入用户ID');
+  const res = await fetch(API + '/api/admin/users/' + id + '/unban', {
+    method: 'POST', headers: headers()
+  });
+  const data = await res.json();
+  alert(data.success ? '已解封' : (data.message || '失败'));
+}
+
+async function muteUser() {
+  const id = document.getElementById('userId').value.trim();
+  const durationHours = document.getElementById('durationHours').value.trim();
+  const reason = document.getElementById('reason').value.trim();
+  if (!id) return alert('请输入用户ID');
+  const res = await fetch(API + '/api/admin/users/' + id + '/mute', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({ durationHours: durationHours ? Number(durationHours) : null, reason })
+  });
+  const data = await res.json();
+  alert(data.success ? '已禁言' : (data.message || '失败'));
+}
+
+async function setRole() {
+  const id = document.getElementById('userId').value.trim();
+  const role = document.getElementById('roleSelect').value;
+  if (!id) return alert('请输入用户ID');
+  const res = await fetch(API + '/api/admin/users/' + id + '/role', {
+    method: 'PUT', headers: headers(), body: JSON.stringify({ role })
+  });
+  const data = await res.json();
+  alert(data.success ? '角色已修改' : (data.message || '失败'));
+}
+
+async function banIp() {
+  const ip = document.getElementById('ipBan').value.trim();
+  const reason = document.getElementById('reason').value.trim();
+  if (!ip) return alert('请输入 IP');
+  const res = await fetch(API + '/api/admin/ip-ban', {
+    method: 'POST', headers: headers(), body: JSON.stringify({ ip, reason })
+  });
+  const data = await res.json();
+  alert(data.success ? 'IP 已拉黑' : (data.message || '失败'));
+}
+
+async function publishNotice() {
+  const title = document.getElementById('noticeTitle').value.trim();
+  const content = document.getElementById('noticeContent').value.trim();
+  if (!title || !content) return alert('标题和内容不能为空');
+  const res = await fetch(API + '/api/admin/notices', {
+    method: 'POST', headers: headers(),
+    body: JSON.stringify({
+      title, content,
+      type: document.getElementById('noticeType').value,
+      pinned: document.getElementById('noticePinned').checked,
+      require_ack: document.getElementById('noticeAck').checked
+    })
+  });
+  const data = await res.json();
+  alert(data.success ? '通知已发布' : (data.message || '失败'));
+}
+
+if (token && user) {
+  showAdmin();
+}
 </script>
 </body>
-</html>
+    </html>
