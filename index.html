@@ -209,7 +209,7 @@
     font-size: 13px;
     padding: 20px 14px 30px;
   }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   .modal {
     position: fixed;
     inset: 0;
@@ -256,6 +256,7 @@
   <div class="top-actions">
     <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Checking</span></span>
     <button class="secondary" id="loginBtn" onclick="showView('login')">LOGIN</button>
+    <button id="logoutBtn" class="secondary hidden" onclick="doLogout()">LOGOUT</button>
     <button id="adminBtn" class="secondary hidden" onclick="location.href='admin.html'">ADMIN</button>
   </div>
 </header>
@@ -411,8 +412,19 @@ function showView(name) {
   window.scrollTo(0, 0);
 }
 
+function doLogout() {
+  localStorage.removeItem('bp_token');
+  localStorage.removeItem('bp_user');
+  token = '';
+  currentUser = null;
+  currentPostId = null;
+  updateLoginUI();
+  showView('home');
+}
+
 function updateLoginUI() {
-  const btn = document.getElementById('loginBtn');
+  const loginBtn = document.getElementById('loginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
   const adminBtn = document.getElementById('adminBtn');
   const composerHome = document.getElementById('composerHome');
   const composerForum = document.getElementById('composerForum');
@@ -420,18 +432,9 @@ function updateLoginUI() {
   const forumLoginHint = document.getElementById('forumLoginHint');
 
   if (currentUser) {
-    btn.textContent = currentUser.username.toUpperCase();
-    btn.onclick = () => {
-      if (confirm('Log out?')) {
-        localStorage.removeItem('bp_token');
-        localStorage.removeItem('bp_user');
-        token = '';
-        currentUser = null;
-        updateLoginUI();
-        loadPosts();
-        loadForum();
-      }
-    };
+    loginBtn.textContent = currentUser.username.toUpperCase();
+    loginBtn.onclick = () => showView('login');
+    logoutBtn.classList.remove('hidden');
 
     composerHome.classList.remove('hidden');
     composerForum.classList.remove('hidden');
@@ -440,15 +443,19 @@ function updateLoginUI() {
 
     if (currentUser.role !== 'user') {
       adminBtn.classList.remove('hidden');
+    } else {
+      adminBtn.classList.add('hidden');
     }
   } else {
-    btn.textContent = 'LOGIN';
-    btn.onclick = () => showView('login');
+    loginBtn.textContent = 'LOGIN';
+    loginBtn.onclick = () => showView('login');
+    logoutBtn.classList.add('hidden');
+    adminBtn.classList.add('hidden');
+
     composerHome.classList.add('hidden');
     composerForum.classList.add('hidden');
     loginHint.classList.remove('hidden');
     forumLoginHint.classList.remove('hidden');
-    adminBtn.classList.add('hidden');
   }
 }
 
@@ -707,6 +714,8 @@ async function submitForumPost() {
 
 async function openComments(postId) {
   currentPostId = postId;
+  document.getElementById('commentStatus').textContent = '';
+  document.getElementById('commentInput').value = '';
   document.getElementById('commentsModal').classList.remove('hidden');
   await loadComments();
 }
