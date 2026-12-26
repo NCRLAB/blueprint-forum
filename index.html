@@ -809,6 +809,10 @@ async function submitComment() {
   }
 }
 
+document.getElementById('commentsModal').addEventListener('click', function (e) {
+  if (e.target === this) closeComments();
+});
+
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, m => ({
     '&': '&amp;',
