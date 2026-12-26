@@ -102,7 +102,8 @@
   .muted { color: var(--muted); font-size: 13px; }
   .composer input,
   .composer textarea,
-  .login-card input {
+  .login-card input,
+  #commentInput {
     width: 100%;
     padding: 10px;
     border: 1px solid var(--border);
@@ -111,7 +112,8 @@
     font-size: 14px;
     margin-bottom: 10px;
   }
-  .composer textarea {
+  .composer textarea,
+  #commentInput {
     min-height: 80px;
     resize: vertical;
   }
@@ -137,6 +139,7 @@
     margin-top: 10px;
     border-top: 1px solid var(--border);
     padding-top: 10px;
+    flex-wrap: wrap;
   }
   .post-actions button {
     background: transparent;
@@ -207,6 +210,43 @@
     padding: 20px 14px 30px;
   }
   .hidden { display: none; }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 200;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 80vh;
+    overflow-y: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .comment {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .comment b {
+    display: block;
+    margin-bottom: 4px;
+  }
 </style>
 </head>
 <body>
@@ -333,6 +373,19 @@
   <button data-view="about" onclick="showView('about')">About</button>
 </nav>
 
+<div id="commentsModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2>Comments</h2>
+      <button class="secondary" onclick="closeComments()">CLOSE</button>
+    </div>
+    <div id="commentsList"></div>
+    <textarea id="commentInput" placeholder="Write a comment..."></textarea>
+    <button onclick="submitComment()">SUBMIT</button>
+    <p class="muted" id="commentStatus"></p>
+  </div>
+</div>
+
 <footer>
   Blueprint Network Engineering
 </footer>
@@ -342,6 +395,7 @@ const API = 'https://blueprint-forum.onrender.com';
 
 let token = localStorage.getItem('bp_token') || '';
 let currentUser = JSON.parse(localStorage.getItem('bp_user') || 'null');
+let currentPostId = null;
 
 function showView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -496,6 +550,12 @@ async function fetchPosts() {
   return await res.json();
 }
 
+function canDeletePost(post) {
+  if (!currentUser) return false;
+  if (post.author_id === currentUser.id) return true;
+  return ['admin','super_admin','owner'].includes(currentUser.role);
+}
+
 function renderPosts(data, container) {
   if (!Array.isArray(data) || data.length === 0) {
     container.innerHTML = '<div class="card muted">No posts yet.</div>';
@@ -512,8 +572,9 @@ function renderPosts(data, container) {
       <div class="post-body">${escapeHtml(post.body || '')}</div>
       <div class="post-actions">
         <button>LIKE</button>
-        <button>COMMENT</button>
+        <button onclick="openComments(${post.id})">COMMENT</button>
         <button>REPORT</button>
+        ${canDeletePost(post) ? `<button onclick="deletePost(${post.id})">DELETE</button>` : ''}
       </div>
     </article>
   `).join('');
@@ -538,6 +599,29 @@ async function loadForum() {
     renderPosts(data, list);
   } catch (e) {
     list.innerHTML = '<div class="card muted">Failed to load posts.</div>';
+  }
+}
+
+async function deletePost(id) {
+  if (!confirm('Delete this post?')) return;
+  try {
+    const res = await fetch(API + '/api/posts/' + id, {
+      method: 'DELETE',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ reason: '撤回' })
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Delete failed.');
+      return;
+    }
+    loadPosts();
+    loadForum();
+  } catch (e) {
+    alert('Network error.');
   }
 }
 
@@ -618,6 +702,110 @@ async function submitForumPost() {
     loadForum();
   } catch (e) {
     status.textContent = 'Network error. Please try again.';
+  }
+}
+
+async function openComments(postId) {
+  currentPostId = postId;
+  document.getElementById('commentsModal').classList.remove('hidden');
+  await loadComments();
+}
+
+function closeComments() {
+  document.getElementById('commentsModal').classList.add('hidden');
+  currentPostId = null;
+  document.getElementById('commentStatus').textContent = '';
+}
+
+function canDeleteComment(comment) {
+  if (!currentUser) return false;
+  if (comment.user_id === currentUser.id) return true;
+  return ['admin','super_admin','owner'].includes(currentUser.role);
+}
+
+async function loadComments() {
+  const list = document.getElementById('commentsList');
+  list.innerHTML = '<p class="muted">Loading...</p>';
+
+  try {
+    const res = await fetch(API + '/api/posts/' + currentPostId + '/comments');
+    const data = await res.json();
+
+    if (!Array.isArray(data) || data.length === 0) {
+      list.innerHTML = '<p class="muted">No comments yet.</p>';
+      return;
+    }
+
+    list.innerHTML = data.map(c => `
+      <div class="comment">
+        <b>${escapeHtml(c.username || 'unknown')}</b>
+        <div>${escapeHtml(c.content || '')}</div>
+        <div class="muted">${escapeHtml(c.created_at || '')}</div>
+        ${canDeleteComment(c) ? `<button onclick="deleteComment(${c.id})">DELETE</button>` : ''}
+      </div>
+    `).join('');
+  } catch (e) {
+    list.innerHTML = '<p class="muted">Failed to load comments.</p>';
+  }
+}
+
+async function deleteComment(id) {
+  if (!confirm('Delete this comment?')) return;
+  try {
+    const res = await fetch(API + '/api/comments/' + id, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': 'Bearer ' + token
+      }
+    });
+    const data = await res.json();
+    if (!data.success) {
+      alert(data.message || 'Delete failed.');
+      return;
+    }
+    loadComments();
+  } catch (e) {
+    alert('Network error.');
+  }
+}
+
+async function submitComment() {
+  const input = document.getElementById('commentInput');
+  const content = input.value.trim();
+  const status = document.getElementById('commentStatus');
+  status.textContent = '';
+
+  if (!currentUser || !token) {
+    status.textContent = 'Please log in to comment.';
+    return;
+  }
+
+  if (!content) {
+    status.textContent = 'Comment required.';
+    return;
+  }
+
+  try {
+    const res = await fetch(API + '/api/posts/' + currentPostId + '/comments', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify({ content })
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      status.textContent = data.message || 'Comment failed.';
+      return;
+    }
+
+    input.value = '';
+    status.textContent = 'Comment posted.';
+    await loadComments();
+  } catch (e) {
+    status.textContent = 'Network error.';
   }
 }
 
