@@ -53,6 +53,18 @@ async function initDB() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS comments (
+      id SERIAL PRIMARY KEY,
+      post_id INTEGER REFERENCES posts(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id),
+      username TEXT,
+      content TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT NOW(),
+      is_deleted BOOLEAN DEFAULT FALSE
+    );
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS reports (
       id SERIAL PRIMARY KEY,
       post_id INTEGER REFERENCES posts(id),
@@ -225,6 +237,9 @@ app.post('/api/register', async (req, res) => {
   if (!username || !password) {
     return res.status(400).json({ success: false, message: '账号密码不能为空' });
   }
+  if (username.length < 3 || password.length < 6) {
+    return res.status(400).json({ success: false, message: '用户名至少3位，密码至少6位' });
+  }
   try {
     const exist = await pool.query('SELECT id FROM users WHERE username = $1', [username]);
     if (exist.rows.length) {
@@ -276,7 +291,7 @@ app.post('/api/login', async (req, res) => {
 app.get('/api/posts', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, title, body, author_name, status, pinned, locked, created_at
+      `SELECT id, title, body, author_id, author_name, status, pinned, locked, created_at
        FROM posts WHERE status = 'published'
        ORDER BY pinned DESC, id DESC`
     );
@@ -308,6 +323,109 @@ app.post('/api/posts', auth(true), async (req, res) => {
   } catch (e) {
     console.error(e);
     res.status(500).json({ success: false, message: '发帖失败' });
+  }
+});
+
+app.delete('/api/posts/:id', auth(true), async (req, res) => {
+  const id = req.params.id;
+  const reason = req.body.reason || '作者撤回';
+  try {
+    const postRes = await pool.query('SELECT * FROM posts WHERE id = $1', [id]);
+    const post = postRes.rows[0];
+    if (!post) return res.status(404).json({ success: false, message: '帖子不存在' });
+
+    const isOwner = post.author_id === req.user.id;
+    const isAdmin = ['admin','super_admin','owner'].includes(req.user.role);
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: '无权限删除该帖子' });
+    }
+
+    if (isAdmin && !isOwner) {
+      const authorRes = await pool.query('SELECT role FROM users WHERE id = $1', [post.author_id]);
+      const authorRole = authorRes.rows[0]?.role;
+      if (authorRole === 'owner' || (authorRole === 'super_admin' && req.user.role !== 'owner')) {
+        return res.status(403).json({ success: false, message: '不能删除该用户帖子' });
+      }
+    }
+
+    await pool.query(
+      'UPDATE posts SET status=\'deleted\', deleted_at=NOW(), deleted_by=$1, delete_reason=$2 WHERE id=$3',
+      [req.user.id, reason, id]
+    );
+
+    await logAudit(req.user, 'delete_post', 'post', id, `删除帖子《${post.title}》，原因：${reason}`);
+    await logAdminNotice(req.user, 'delete_post', post.author_name, post.title, `撤回帖子，原因：${reason}`);
+    res.json({ success: true });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: '删帖失败' });
+  }
+});
+
+app.get('/api/posts/:id/comments', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, user_id, username, content, created_at
+       FROM comments
+       WHERE post_id = $1 AND is_deleted = FALSE
+       ORDER BY id ASC`,
+      [req.params.id]
+    );
+    res.json(result.rows);
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: '获取评论失败' });
+  }
+});
+
+app.post('/api/posts/:id/comments', auth(true), async (req, res) => {
+  const content = (req.body.content || '').trim();
+  if (!content) {
+    return res.status(400).json({ success: false, message: '评论不能为空' });
+  }
+
+  try {
+    const post = await pool.query(
+      'SELECT id FROM posts WHERE id = $1 AND status = $2',
+      [req.params.id, 'published']
+    );
+    if (!post.rows.length) {
+      return res.status(404).json({ success: false, message: '帖子不存在' });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO comments (post_id, user_id, username, content)
+       VALUES ($1,$2,$3,$4)
+       RETURNING id, user_id, username, content, created_at`,
+      [req.params.id, req.user.id, req.user.username, content]
+    );
+
+    res.json({ success: true, comment: result.rows[0] });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: '评论失败' });
+  }
+});
+
+app.delete('/api/comments/:id', auth(true), async (req, res) => {
+  const id = req.params.id;
+  try {
+    const commentRes = await pool.query('SELECT * FROM comments WHERE id = $1', [id]);
+    const comment = commentRes.rows[0];
+    if (!comment) return res.status(404).json({ success: false, message: '评论不存在' });
+
+    const isOwner = comment.user_id === req.user.id;
+    const isAdmin = ['admin','super_admin','owner'].includes(req.user.role);
+    if (!isOwner && !isAdmin) {
+      return res.status(403).json({ success: false, message: '无权限删除该评论' });
+    }
+
+    await pool.query('UPDATE comments SET is_deleted = TRUE WHERE id = $1', [id]);
+    await logAudit(req.user, 'delete_comment', 'comment', id, '撤回评论');
+    res.json({ success: true });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ success: false, message: '删评论失败' });
   }
 });
 
@@ -377,36 +495,6 @@ app.get('/api/admin/users', auth(true), requireRole(['admin','super_admin','owne
   } catch (e) {
     console.error(e);
     res.status(500).json({ success: false, message: '获取用户列表失败' });
-  }
-});
-
-app.delete('/api/admin/posts/:id', auth(true), requireRole(['admin','super_admin','owner']), async (req, res) => {
-  const id = req.params.id;
-  const reason = req.body.reason || '违规内容';
-  try {
-    const postRes = await pool.query('SELECT * FROM posts WHERE id = $1', [id]);
-    const post = postRes.rows[0];
-    if (!post) return res.status(404).json({ success: false, message: '帖子不存在' });
-
-    if (post.author_id) {
-      const authorRes = await pool.query('SELECT role FROM users WHERE id = $1', [post.author_id]);
-      const authorRole = authorRes.rows[0]?.role;
-      if (authorRole === 'owner' || (authorRole === 'super_admin' && req.user.role !== 'owner')) {
-        return res.status(403).json({ success: false, message: '不能删除该用户帖子' });
-      }
-    }
-
-    await pool.query(
-      'UPDATE posts SET status=\'deleted\', deleted_at=NOW(), deleted_by=$1, delete_reason=$2 WHERE id=$3',
-      [req.user.id, reason, id]
-    );
-
-    await logAudit(req.user, 'delete_post', 'post', id, `删除帖子《${post.title}》，原因：${reason}`);
-    await logAdminNotice(req.user, 'delete_post', post.author_name, post.title, `撤回帖子，原因：${reason}`);
-    res.json({ success: true });
-  } catch (e) {
-    console.error(e);
-    res.status(500).json({ success: false, message: '删帖失败' });
   }
 });
 
@@ -559,7 +647,7 @@ const PORT = process.env.PORT || 3000;
 initDB()
   .then(() => {
     app.listen(PORT, () => {
-      console.log(`✅ Blueprint DB Server running on ${PORT}`);
+      console.log(`Blueprint DB Server running on ${PORT}`);
     });
   })
   .catch(err => {
