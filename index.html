@@ -6,14 +6,15 @@
 <title>Blueprint Network Engineering</title>
 <style>
   :root {
-    --bg: #f0f2f5;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --primary: #0084ff;
-    --border: #e2e8f0;
-    --green: #16a34a;
-    --red: #dc2626;
+    --bg: #030303;
+    --panel: rgba(8, 8, 8, 0.92);
+    --card: rgba(10, 10, 10, 0.94);
+    --text: #e8e8e8;
+    --muted: #8a8a8a;
+    --red: #ff2a2a;
+    --red-dim: #7a1212;
+    --border: rgba(255, 42, 42, 0.35);
+    --green: #22c55e;
   }
   * { box-sizing: border-box; }
   body {
@@ -22,8 +23,61 @@
     padding-bottom: 72px;
     background: var(--bg);
     color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "JetBrains Mono", "Share Tech Mono", "Courier New", monospace;
+    letter-spacing: 0.3px;
     line-height: 1.6;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 20%, rgba(255, 0, 0, 0.12), transparent 55%),
+      repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.025) 0px,
+        rgba(255, 255, 255, 0.025) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    pointer-events: none;
+    z-index: 0;
+    animation: scan 8s linear infinite;
+  }
+  body::after {
+    content: "010101  BLUEPRINT  SYS ONLINE  ACCESS  NODE  REDACTED  ";
+    position: fixed;
+    inset: 0;
+    color: rgba(255, 42, 42, 0.06);
+    font-size: 14px;
+    line-height: 22px;
+    word-break: break-all;
+    pointer-events: none;
+    z-index: 0;
+    animation: flow 18s linear infinite;
+    opacity: 0.55;
+  }
+  @keyframes scan {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(8px); }
+  }
+  @keyframes flow {
+    0% { transform: translateY(0); opacity: 0.4; }
+    50% { opacity: 0.7; }
+    100% { transform: translateY(-80px); opacity: 0.4; }
+  }
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    45% { opacity: 1; }
+    48% { opacity: 0.55; }
+    50% { opacity: 1; }
+    72% { opacity: 0.7; }
+    74% { opacity: 1; }
+  }
+  header, main, nav, footer, .modal {
+    position: relative;
+    z-index: 1;
   }
   header {
     position: fixed;
@@ -31,19 +85,22 @@
     left: 0;
     right: 0;
     height: 56px;
-    background: rgba(255,255,255,0.97);
+    background: rgba(0,0,0,0.94);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 14px;
     z-index: 100;
+    box-shadow: 0 0 18px rgba(255, 0, 0, 0.12);
   }
   .logo {
     font-weight: 800;
-    font-size: 17px;
-    color: var(--primary);
+    font-size: 16px;
+    color: var(--red);
     cursor: pointer;
+    text-shadow: 0 0 10px rgba(255, 42, 42, 0.65);
+    animation: flicker 7s infinite;
   }
   .top-actions {
     display: flex;
@@ -54,30 +111,44 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 12px;
+    font-size: 11px;
     color: var(--muted);
   }
   .dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #94a3b8;
+    background: #555;
   }
-  .dot.online { background: var(--green); }
-  .dot.offline { background: var(--red); }
+  .dot.online {
+    background: var(--red);
+    box-shadow: 0 0 10px rgba(255, 42, 42, 0.8);
+  }
+  .dot.offline {
+    background: #555;
+  }
   button {
-    border: none;
-    border-radius: 8px;
-    padding: 7px 11px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 10px;
     cursor: pointer;
     font-family: inherit;
     font-weight: 600;
-    background: var(--primary);
-    color: #fff;
-    font-size: 13px;
+    background: #060606;
+    color: var(--text);
+    font-size: 12px;
+  }
+  button:hover {
+    border-color: var(--red);
+    color: var(--red);
+    box-shadow: 0 0 10px rgba(255, 42, 42, 0.18);
+  }
+  button.primary {
+    border-color: var(--red);
+    color: var(--red);
   }
   button.secondary {
-    background: #fff;
+    background: #060606;
     color: var(--text);
     border: 1px solid var(--border);
   }
@@ -91,15 +162,20 @@
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 8px;
     padding: 16px;
     margin-bottom: 14px;
+    box-shadow: inset 0 0 18px rgba(255, 0, 0, 0.04);
   }
-  h1, h2, h3 { margin-top: 0; }
-  h1 { font-size: 22px; }
-  h2 { font-size: 18px; }
-  h3 { font-size: 16px; margin-bottom: 6px; }
-  .muted { color: var(--muted); font-size: 13px; }
+  h1, h2, h3 {
+    margin-top: 0;
+    color: #f4f4f4;
+    text-shadow: 0 0 8px rgba(255, 42, 42, 0.22);
+  }
+  h1 { font-size: 21px; }
+  h2 { font-size: 17px; }
+  h3 { font-size: 15px; margin-bottom: 6px; }
+  .muted { color: var(--muted); font-size: 12px; }
   .composer input,
   .composer textarea,
   .login-card input,
@@ -108,22 +184,30 @@
     width: 100%;
     padding: 10px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 4px;
     font-family: inherit;
-    font-size: 14px;
+    font-size: 13px;
     margin-bottom: 10px;
+    background: #050505;
+    color: var(--text);
   }
   .composer textarea,
   #commentInput {
     min-height: 80px;
     resize: vertical;
   }
+  input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--red);
+    box-shadow: 0 0 10px rgba(255, 42, 42, 0.15);
+  }
   .post {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 14px;
+    border-radius: 8px;
     padding: 14px;
     margin-bottom: 14px;
+    box-shadow: inset 0 0 16px rgba(255, 0, 0, 0.03);
   }
   .post-header {
     display: flex;
@@ -131,14 +215,24 @@
     gap: 10px;
     margin-bottom: 6px;
   }
-  .post-author { font-weight: 700; font-size: 14px; }
-  .post-time { color: var(--muted); font-size: 12px; }
-  .post-body { white-space: pre-wrap; font-size: 14px; }
+  .post-author {
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--red);
+  }
+  .post-time {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .post-body {
+    white-space: pre-wrap;
+    font-size: 13px;
+  }
   .post-actions {
     display: flex;
     gap: 8px;
     margin-top: 10px;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid rgba(255, 42, 42, 0.18);
     padding-top: 10px;
     flex-wrap: wrap;
   }
@@ -155,7 +249,7 @@
     right: 0;
     bottom: 0;
     height: 60px;
-    background: rgba(255,255,255,0.98);
+    background: rgba(0,0,0,0.97);
     border-top: 1px solid var(--border);
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -166,12 +260,12 @@
     color: var(--muted);
     border: none;
     border-radius: 0;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     padding: 0;
   }
   .bottom-nav button.active {
-    color: var(--primary);
+    color: var(--red);
   }
   .side-nav { display: none; }
   @media (min-width: 900px) {
@@ -187,34 +281,35 @@
       width: 200px;
       padding: 14px;
       gap: 6px;
-      background: #fff;
+      background: #030303;
       border-right: 1px solid var(--border);
+      z-index: 90;
     }
     .side-nav button {
       background: transparent;
       color: var(--muted);
       border: none;
-      border-radius: 8px;
+      border-radius: 4px;
       text-align: left;
       padding: 10px 12px;
     }
     .side-nav button.active {
-      background: #eff6ff;
-      color: var(--primary);
+      background: rgba(255, 42, 42, 0.08);
+      color: var(--red);
     }
     .bottom-nav { display: none; }
   }
   footer {
     text-align: center;
     color: var(--muted);
-    font-size: 13px;
+    font-size: 12px;
     padding: 20px 14px 30px;
   }
   .hidden { display: none !important; }
   .modal {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.55);
+    background: rgba(0,0,0,0.78);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -226,10 +321,11 @@
     max-width: 560px;
     max-height: 80vh;
     overflow-y: auto;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
+    background: #080808;
+    border: 1px solid var(--red-dim);
+    border-radius: 8px;
     padding: 16px;
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.15);
   }
   .modal-header {
     display: flex;
@@ -239,14 +335,16 @@
   }
   .comment {
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 6px;
     padding: 10px;
     margin-bottom: 8px;
-    font-size: 13px;
+    font-size: 12px;
+    background: rgba(255,255,255,0.02);
   }
   .comment b {
     display: block;
     margin-bottom: 4px;
+    color: var(--red);
   }
   .chat-card {
     display: flex;
@@ -271,23 +369,25 @@
   .chat-bubble {
     max-width: 78%;
     padding: 8px 10px;
-    border-radius: 10px;
-    background: #e5e7eb;
-    color: #111827;
-    font-size: 14px;
+    border-radius: 6px;
+    background: #111;
+    color: #ddd;
+    font-size: 13px;
     word-break: break-word;
+    border: 1px solid rgba(255,255,255,0.06);
   }
   .chat-row.me .chat-bubble {
-    background: var(--primary);
+    background: rgba(255, 42, 42, 0.14);
     color: #fff;
+    border-color: var(--border);
   }
   .chat-meta {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--muted);
     margin-bottom: 2px;
   }
   .chat-row.me .chat-meta {
-    color: rgba(255,255,255,0.8);
+    color: rgba(255,255,255,0.65);
   }
   .chat-input-row {
     display: flex;
@@ -298,6 +398,21 @@
     flex: 1;
     margin-bottom: 0;
   }
+  .statusbar {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 66px;
+    z-index: 90;
+    display: flex;
+    justify-content: space-between;
+    color: rgba(255, 42, 42, 0.65);
+    font-size: 10px;
+    pointer-events: none;
+  }
+  @media (min-width: 900px) {
+    .statusbar { bottom: 8px; left: 220px; }
+  }
 </style>
 </head>
 <body>
@@ -305,7 +420,7 @@
 <header>
   <div class="logo" onclick="showView('home')">BLUEPRINT</div>
   <div class="top-actions">
-    <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">Checking</span></span>
+    <span class="status"><span class="dot" id="statusDot"></span><span id="statusText">CHECKING</span></span>
     <button class="secondary" id="loginBtn" onclick="showView('login')">LOGIN</button>
     <button id="logoutBtn" class="secondary hidden" onclick="doLogout()">LOGOUT</button>
     <button id="adminBtn" class="secondary hidden" onclick="location.href='admin.html'">ADMIN</button>
@@ -323,10 +438,10 @@
 <main>
   <section id="view-home" class="view active">
     <div class="card composer hidden" id="composerHome">
-      <h2>Create Post</h2>
+      <h2>[ 01 ] Create Post</h2>
       <input id="postTitle" placeholder="Post title">
       <textarea id="postBody" placeholder="Write something..."></textarea>
-      <button onclick="submitPost()">PUBLISH</button>
+      <button class="primary" onclick="submitPost()">PUBLISH</button>
       <p class="muted" id="forumStatus"></p>
     </div>
 
@@ -342,10 +457,10 @@
     <button class="secondary" onclick="showView('home')">RETURN</button>
 
     <div class="card composer hidden" id="composerForum">
-      <h2>Create Post</h2>
+      <h2>[ 01 ] Create Post</h2>
       <input id="forumTitle" placeholder="Post title">
       <textarea id="forumBody" placeholder="Write something..."></textarea>
-      <button onclick="submitForumPost()">PUBLISH</button>
+      <button class="primary" onclick="submitForumPost()">PUBLISH</button>
       <p class="muted" id="forumStatus2"></p>
     </div>
 
@@ -355,7 +470,7 @@
     </div>
 
     <div class="card">
-      <h2>Forum</h2>
+      <h2>[ 02 ] Forum</h2>
       <p class="muted">All published posts from the Blueprint database.</p>
     </div>
     <div id="forumList"></div>
@@ -364,7 +479,7 @@
   <section id="view-emergency" class="view">
     <button class="secondary" onclick="showView('home')">RETURN</button>
     <div class="card">
-      <h2>Security</h2>
+      <h2>[ 02 ] Security</h2>
       <p class="muted">The web portal provides status and documentation only. Deep traffic inspection requires the Android client and explicit VPN and CA certificate authorization.</p>
       <p class="muted">We do not collect local databases, photos, contacts or data outside the authorized VPN traffic path.</p>
       <p class="muted">Certificate and VPN authorization can be revoked at any time from the client settings.</p>
@@ -374,7 +489,7 @@
   <section id="view-about" class="view">
     <button class="secondary" onclick="showView('home')">RETURN</button>
     <div class="card">
-      <h2>About</h2>
+      <h2>[ 03 ] About</h2>
       <p class="muted">Blueprint Network Engineering is a student developer and network security group.</p>
       <p class="muted">Roles: owner, super administrator, administrator, user. Administrator slots are limited to one owner, one super administrator and up to eight administrators.</p>
       <p class="muted">All moderation is manual. No automatic AI removal or automatic account banning is used.</p>
@@ -397,11 +512,11 @@
   <section id="view-chat" class="view">
     <button class="secondary" onclick="showView('home')">RETURN</button>
     <div class="card chat-card">
-      <h2>Chat</h2>
+      <h2>[ 04 ] Chat</h2>
       <div id="chatList" class="chat-list"></div>
       <div class="chat-input-row">
         <input id="chatInput" placeholder="Type a message...">
-        <button onclick="sendChat()">SEND</button>
+        <button class="primary" onclick="sendChat()">SEND</button>
       </div>
       <p class="muted" id="chatStatus"></p>
     </div>
@@ -413,7 +528,7 @@
       <h2>Login</h2>
       <input id="loginUser" placeholder="Username">
       <input id="loginPass" type="password" placeholder="Password">
-      <button onclick="doLogin()">LOGIN</button>
+      <button class="primary" onclick="doLogin()">LOGIN</button>
       <p class="muted" id="loginStatus"></p>
       <p class="muted">No account? <button class="secondary" onclick="showView('register')">REGISTER</button></p>
     </div>
@@ -426,7 +541,7 @@
       <input id="regUser" placeholder="Username">
       <input id="regPass" type="password" placeholder="Password">
       <input id="regPass2" type="password" placeholder="Confirm password">
-      <button onclick="doRegister()">REGISTER</button>
+      <button class="primary" onclick="doRegister()">REGISTER</button>
       <p class="muted" id="registerStatus"></p>
     </div>
   </section>
@@ -440,6 +555,11 @@
   <button data-view="chat" onclick="showView('chat')">Chat</button>
 </nav>
 
+<div class="statusbar">
+  <span>SYS ONLINE</span>
+  <span>BLUEPRINT / NODE-01</span>
+</div>
+
 <div id="commentsModal" class="modal hidden">
   <div class="modal-card">
     <div class="modal-header">
@@ -448,7 +568,7 @@
     </div>
     <div id="commentsList"></div>
     <textarea id="commentInput" placeholder="Write a comment..."></textarea>
-    <button onclick="submitComment()">SUBMIT</button>
+    <button class="primary" onclick="submitComment()">SUBMIT</button>
     <p class="muted" id="commentStatus"></p>
   </div>
 </div>
@@ -537,10 +657,10 @@ async function checkHealth() {
     const res = await fetch(API + '/api/health');
     const data = await res.json();
     dot.className = data.ok ? 'dot online' : 'dot offline';
-    text.textContent = data.ok ? 'Online' : 'Offline';
+    text.textContent = data.ok ? 'ONLINE' : 'OFFLINE';
   } catch (e) {
     dot.className = 'dot offline';
-    text.textContent = 'Offline';
+    text.textContent = 'OFFLINE';
   }
 }
 
@@ -640,10 +760,10 @@ function renderPosts(data, container) {
     return;
   }
 
-  container.innerHTML = data.map(post => `
+  container.innerHTML = data.map((post, index) => `
     <article class="post">
       <div class="post-header">
-        <div class="post-author">${escapeHtml(post.author_name || 'unknown')}</div>
+        <div class="post-author">[ ${String(index + 1).padStart(2, '0')} ] ${escapeHtml(post.author_name || 'unknown')}</div>
         <div class="post-time">${escapeHtml(post.created_at || '')}</div>
       </div>
       <h3>${escapeHtml(post.title || '')}</h3>
@@ -932,58 +1052,4 @@ async function sendChat() {
   if (!content) return;
 
   try {
-    const res = await fetch(API + '/api/chat/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + token
-      },
-      body: JSON.stringify({ content })
-    });
-    const data = await res.json();
-
-    if (!data.success) {
-      status.textContent = data.message || 'Send failed.';
-      return;
-    }
-
-    input.value = '';
-    await loadChat();
-  } catch (e) {
-    status.textContent = 'Network error.';
-  }
-}
-
-function startChatPolling() {
-  stopChatPolling();
-  loadChat();
-  chatTimer = setInterval(loadChat, 3000);
-}
-
-function stopChatPolling() {
-  if (chatTimer) {
-    clearInterval(chatTimer);
-    chatTimer = null;
-  }
-}
-
-document.getElementById('commentsModal').addEventListener('click', function (e) {
-  if (e.target === this) closeComments();
-});
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, m => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  }[m]));
-}
-
-updateLoginUI();
-checkHealth();
-loadPosts();
-</script>
-</body>
-</html>
+    const res = await fetch(API +
