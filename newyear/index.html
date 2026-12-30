@@ -166,6 +166,20 @@
     color: #2f6bff;
     margin-bottom: 8px;
   }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .gallery img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 1px solid #dbe6ff;
+    cursor: pointer;
+    background: #fff;
+  }
   .wish-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -225,9 +239,18 @@
     border-radius: 6px;
     cursor: pointer;
   }
+  #imageModal {
+    background: rgba(5, 12, 30, 0.92);
+  }
+  #imageModal img {
+    max-width: 100%;
+    max-height: 85vh;
+    border-radius: 10px;
+  }
   @media (min-width: 700px) {
     .flip-grid { grid-template-columns: repeat(4, 1fr); }
     .wish-grid { grid-template-columns: repeat(4, 1fr); }
+    .gallery { grid-template-columns: repeat(4, 1fr); }
   }
 </style>
 </head>
@@ -318,23 +341,37 @@
   </section>
 
   <section>
+    <div class="section-title">GALLERY</div>
+    <div class="gallery">
+      <img src="./images/1.jpg" onclick="openImage(this.src)">
+      <img src="./images/2.jpg" onclick="openImage(this.src)">
+      <img src="./images/3.jpg" onclick="openImage(this.src)">
+      <img src="./images/4.jpg" onclick="openImage(this.src)">
+    </div>
+  </section>
+
+  <section>
     <div class="section-title">WISHES</div>
     <div class="wish-grid">
-      <div class="wish-card"><b>blueprint Internet</b><p>初四最后一个元旦，祝2023级12班，元旦快乐！。</p></div>
-      <div class="wish-card"><b>MARCA</b><p>我们即将进入新的一年。走上新的道路，开启新的征程，愿我们在各自的道路上，闪闪发光。</p></div>
-      <div class="wish-card"><b>同学</b><p>愿我们考场上不慌，分别时不散。</p></div>
-      <div class="wish-card"><b>同学</b><p>谢谢你们，出现在我的初四里。</p></div>
+      <div class="wish-card"><b>blueprint Internet</b><p>你们即将开启新的一年，开启新的旅途，踏上新的征程在初四最后一个元旦，愿我们不负相遇。</p></div>
+      <div class="wish-card"><b>MATRC</b><p>愿你们在各自的道路上，闪闪发光。</p></div>
+      <div class="wish-card"><b>Blueprint engineering developer.</b><p>愿们们考场上不慌，分别时不散。</p></div>
+      <div class="wish-card"><b></b>A classmate.<p>希望我们前途似海，心想事成。</p></div>
     </div>
   </section>
 
   <footer>
-    由 Blueprint Network Engineering提供技术支持
+    由 Blueprint Engineering Technology 提供技术支持
   </footer>
 </div>
 
 <div id="videoModal" class="modal hidden">
   <button class="close-btn" onclick="closeVideo()">CLOSE</button>
   <video id="videoPlayer" controls playsinline></video>
+</div>
+
+<div id="imageModal" class="modal hidden" onclick="closeImage()">
+  <img id="imageView" src="" alt="">
 </div>
 
 <script>
@@ -353,6 +390,16 @@ function closeVideo() {
   player.removeAttribute('src');
   player.load();
   modal.classList.add('hidden');
+}
+
+function openImage(src) {
+  document.getElementById('imageView').src = src;
+  document.getElementById('imageModal').classList.remove('hidden');
+}
+
+function closeImage() {
+  document.getElementById('imageModal').classList.add('hidden');
+  document.getElementById('imageView').src = '';
 }
 </script>
 </body>
