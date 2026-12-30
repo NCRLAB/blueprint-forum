@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2023级12班元旦晚会</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #f5f8ff;
+    color: #172033;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(90, 140, 255, 0.12), transparent 40%),
+      radial-gradient(circle at 80% 30%, rgba(120, 190, 255, 0.12), transparent 35%),
+      #f5f8ff;
+  }
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 28px 16px 60px;
+  }
+  header {
+    text-align: center;
+    padding: 24px 0 18px;
+  }
+  .top-tag {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: #2f6bff;
+    border: 1px solid rgba(47, 107, 255, 0.35);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 14px;
+    background: #fff;
+  }
+  h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+    color: #10204a;
+    font-weight: 800;
+  }
+  .subtitle {
+    color: #5b6b8c;
+    font-size: 14px;
+    margin: 0;
+  }
+  section {
+    margin: 28px 0;
+  }
+  .section-title {
+    font-size: 13px;
+    color: #2f6bff;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    text-align: center;
+    font-weight: 700;
+  }
+  .card {
+    background: #ffffff;
+    border: 1px solid #dbe6ff;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(47, 107, 255, 0.08);
+  }
+  .timeline {
+    border-left: 2px solid #c9dbff;
+    margin-left: 14px;
+    padding-left: 18px;
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 18px;
+  }
+  .tl-item::before {
+    content: "";
+    position: absolute;
+    left: -25px;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #2f6bff;
+    box-shadow: 0 0 0 4px rgba(47, 107, 255, 0.12);
+  }
+  .tl-item h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    color: #10204a;
+  }
+  .tl-item p {
+    margin: 0;
+    color: #5b6b8c;
+    font-size: 13px;
+    line-height: 1.7;
+  }
+  .flip-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .flip-card {
+    perspective: 1000px;
+    height: 150px;
+    cursor: pointer;
+  }
+  .flip-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+  }
+  .flip-card.open .flip-inner {
+    transform: rotateY(180deg);
+  }
+  .flip-front,
+  .flip-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    backface-visibility: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    text-align: center;
+    border: 1px solid #dbe6ff;
+    background: #ffffff;
+    box-shadow: 0 8px 24px rgba(47, 107, 255, 0.08);
+  }
+  .flip-front {
+    color: #2f6bff;
+    gap: 6px;
+  }
+  .flip-num {
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .flip-front b {
+    font-size: 13px;
+    color: #10204a;
+  }
+  .flip-front small {
+    font-size: 10px;
+    color: #7b8bab;
+  }
+  .flip-back {
+    transform: rotateY(180deg);
+    color: #2a3857;
+    font-size: 12px;
+    line-height: 1.7;
+    background: #f0f6ff;
+  }
+  .video-card {
+    border: 1px solid #dbe6ff;
+    background: #ffffff;
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(47, 107, 255, 0.08);
+  }
+  .video-cover {
+    font-size: 26px;
+    color: #2f6bff;
+    margin-bottom: 8px;
+  }
+  .video-card b {
+    color: #10204a;
+  }
+  .wish-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .wish-card {
+    border: 1px solid #dbe6ff;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .wish-card b {
+    display: block;
+    color: #2f6bff;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+  .wish-card p {
+    margin: 0;
+    color: #4f5f80;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  footer {
+    text-align: center;
+    color: #7b8bab;
+    font-size: 11px;
+    padding: 30px 0 10px;
+  }
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 12, 30, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 9999;
+  }
+  .modal.hidden { display: none; }
+  .modal video {
+    max-width: 100%;
+    max-height: 82vh;
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+    background: #000;
+  }
+  .close-btn {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: #fff;
+    color: #10204a;
+    border: 1px solid #c9dbff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  @media (min-width: 700px) {
+    .flip-grid { grid-template-columns: repeat(4, 1fr); }
+    .wish-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="top-tag">2023级12班</div>
+    <h1>2023级12班元旦晚会</h1>
+    <p class="subtitle">我们的最后一个元旦</p>
+  </header>
+
+  <section>
+    <div class="section-title">OUR TIMELINE</div>
+    <div class="timeline">
+      <div class="tl-item">
+        <h3>Chapter 00 · 起点</h3>
+        <p>我们从一个普通的教室开始，后来把很多普通的下午，过成了值得记住的日子。</p>
+      </div>
+      <div class="tl-item">
+        <h3>Chapter 01 · 一起走过</h3>
+        <p>一起讲数学题，一起做数学题，一起熬过晚自习，也一起等过下课铃。</p>
+      </div>
+      <div class="tl-item">
+        <h3>Chapter 02 · 最后一个元旦</h3>
+        <p>这是初四的最后一个元旦。明年这个时候，我们可能已经在不同的教室，但今天，我们还在同一张合照里。</p>
+      </div>
+      <div class="tl-item">
+        <h3>Today · 给未来</h3>
+        <p>山高路远，各自发光。希望以后打开这个页面，还能想起曾经一起做题、一起笑过的日子。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title">CLICK TO FLIP</div>
+    <div class="flip-grid">
+      <div class="flip-card" onclick="this.classList.toggle('open')">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <span class="flip-num">01</span>
+            <b>同学</b>
+            <small>点击翻开</small>
+          </div>
+          <div class="flip-back">山高路远，我们顶峰见。</div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('open')">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <span class="flip-num">02</span>
+            <b>同学</b>
+            <small>点击翻开</small>
+          </div>
+          <div class="flip-back">初四最后一个元旦，愿我们都不留遗憾。</div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('open')">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <span class="flip-num">03</span>
+            <b>同学</b>
+            <small>点击翻开</small>
+          </div>
+          <div class="flip-back">愿所有努力都有回响，愿所有等待都有答案。</div>
+        </div>
+      </div>
+      <div class="flip-card" onclick="this.classList.toggle('open')">
+        <div class="flip-inner">
+          <div class="flip-front">
+            <span class="flip-num">04</span>
+            <b>同学</b>
+            <small>点击翻开</small>
+          </div>
+          <div class="flip-back">愿我们以后还能想起一起讲过的题、一起笑过的日子。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title">VIDEO</div>
+    <div class="video-card" onclick="openVideo('./video/one.mp4')">
+      <div class="video-cover">▶</div>
+      <b>2023级12班元旦纪念视频</b>
+      <div style="font-size:11px;color:#7b8bab;margin-top:6px;">点击播放</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-title">WISHES</div>
+    <div class="wish-grid">
+      <div class="wish-card"><b>同学</b><p>初四最后一个元旦，愿我们不负相遇。</p></div>
+      <div class="wish-card"><b>同学</b><p>愿我们在各自的道路上，闪闪发光。</p></div>
+      <div class="wish-card"><b>同学</b><p>愿我们考场上不慌，分别时不散。</p></div>
+      <div class="wish-card"><b>同学</b><p>谢谢你们，出现在我的初四里。</p></div>
+    </div>
+  </section>
+
+  <footer>
+    由 K-ORIONPRO 提供技术支持
+  </footer>
+</div>
+
+<div id="videoModal" class="modal hidden">
+  <button class="close-btn" onclick="closeVideo()">CLOSE</button>
+  <video id="videoPlayer" controls playsinline></video>
+</div>
+
+<script>
+function openVideo(src) {
+  const modal = document.getElementById('videoModal');
+  const player = document.getElementById('videoPlayer');
+  player.src = src;
+  modal.classList.remove('hidden');
+  player.play().catch(() => {});
+}
+
+function closeVideo() {
+  const modal = document.getElementById('videoModal');
+  const player = document.getElementById('videoPlayer');
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  modal.classList.add('hidden');
+}
+</script>
+</body>
+</html>
